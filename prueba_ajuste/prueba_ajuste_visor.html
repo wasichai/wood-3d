@@ -260,7 +260,7 @@ const NaveReal = (() => {
     const g0 = 5*t + 14*s, g1 = g0 + 4*t + 12*s;
     ['G1','G2'].forEach((cd, j) => add(cd, {nombre: `Guía de montaje ${j+1}`, tono: 'claro', guia: 1, cont: [[-15*s,0],[15*s,0],[15*s,g0],[11*s,g0],[11*s,g1],[-11*s,g1],[-11*s,g0],[-15*s,g0]], grab: texto(cd, 0, g0 - 5*s, 5*s),
       M: {o: [-103*s, (j ? -1 : 1)*YF*s, 2*t], U: [1,0,0], V: [0,0,1]}, ruta: [[0,0,60*s]]}));
-    [['K1','S1'],['K2','S2']].forEach(([cd, de]) => add(cd, {nombre: `Cartulina bajo ${de}`, tono: 'cartulina', guia: 1, papel: 1, esp: K, cont: P[de].cont, agujeros: P[de].agujeros, grab: cod(cd, cd === 'K1' ? 60 : -80, 0), M: plana(2*t + K/2), ruta: [[0,0,60*s]], sep: [0,0,-8]}));
+    [['K1','S1'],['K2','S2']].forEach(([cd, de]) => add(cd, {nombre: `Cartulina bajo ${de}`, tono: 'cartulina', guia: 1, papel: 1, esp: K, cont: P[de].cont, agujeros: P[de].agujeros, grab: cod(cd, cd === 'K1' ? 60 : -80, 0), M: plana(3*t + K/2), ruta: [[0,0,60*s]], sep: [0,0,-8]}));
 
     // ---------- varillas, pila y LED: no se cortan ----------
     const cil = (cd, r, h, o, eje, color, x) => extras.push({cod: cd, r, h, o, eje, color, ...x});

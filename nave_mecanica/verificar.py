@@ -30,9 +30,9 @@ def revisar(t, c, s, fino=False):
             if not p['pol'].buffer(-.25).contains(LineString(l)): mal.append(f"{p['cod']}: grabado se sale {[round(v/s) for v in l[0]]}")
     papel = lambda x: x.get('papel')
     def toca(a, b, e=(0, 0, 0)):
-        if papel(a) or papel(b): return 0
+        if papel(a) and papel(b): return 0
         if any(a['caja'][0][j]+e[j] >= b['caja'][1][j]-1e-6 or a['caja'][1][j]+e[j] <= b['caja'][0][j]+1e-6 for j in range(3)): return 0
-        return choque(a, b, te, e)
+        return choque(a, b, .29 if papel(a) or papel(b) else te, e)
     # 1. giro completo de las alas y de la torreta con todo montado
     fijas = [p for p in P.values() if not p.get('guia')]; alas = [p for p in fijas if p.get('ala')]; quietas = [p for p in fijas if not p.get('ala')]
     N = 220 if fino else 55; libre = 9; engr = 0
