@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210">
+<title>Nave mecánica, plancha 3, cartulina de 0.3 mm: 2 piezas, espesor 3 mm, holgura 0.1 mm, tamaño 100 %</title>
+<g id="GRABADO" fill="none" stroke="#0000ff" stroke-width="0.1">
+<path id="K1-grabado" d="M64.475 117.25L64.475 112.75M67.475 112.75L64.475 115.3M65.525 114.4L67.475 117.25M69.275 113.5L70.025 112.75L70.025 117.25M69.275 117.25L70.775 117.25"/>
+<path id="K2-grabado" d="M66.475 137.25L66.475 132.75M69.475 132.75L66.475 135.3M67.525 134.4L69.475 137.25M70.525 133.5L71.275 132.75L72.775 132.75L73.525 133.5L73.525 134.25L70.525 137.25L73.525 137.25"/>
+</g>
+<g id="CORTE" fill="none" stroke="#ff0000" stroke-width="0.1">
+<g id="K1"><path d="M151 115L136 108L88 98L52 88L33 82L33 115L33 148L52 142L88 132L136 122Z"/></g>
+<g id="K2"><path d="M31.95 82.55L62.05 82.55L62.05 79.45L31.95 79.45Z"/><path d="M31.95 190.55L62.05 190.55L62.05 187.45L31.95 187.45Z"/><path d="M100 135L100 117L90 104L70 79L60 74L29 74L17 85L10 88L10 135L10 182L17 185L29 196L60 196L70 191L90 166L100 153Z"/></g>
+</g>
+</svg>
