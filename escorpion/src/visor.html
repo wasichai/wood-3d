@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escorpión de triplay</title>
+<meta name="claude:search" content="Visor de una maqueta de escorpión de triplay para corte láser. Muestra el armado en 3D paso a paso, la hoja de corte con sus piezas y controles de espesor, holgura y tamaño. Exporta SVG, DXF y un script para Blender.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--campo:light-dark(#2d64b3,#17345f);--papel:light-dark(#fff,#10161f);--tinta:light-dark(#131a24,#e9eef6);--gris:light-dark(#566173,#a3b0c2);--linea:light-dark(#d3dae4,#2c3747);--boton:light-dark(#1f4f96,#8db8f5);--sobre:light-dark(#fff,#0d1a2c);--hoja:light-dark(#f3dfbd,#e2c799);--alerta:light-dark(#b3201a,#ff9a90)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.5 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px}
+#escena{position:relative;background:var(--campo);color:#fff;height:min(66vh,620px);min-height:400px}
+#lienzo{position:absolute;inset:0;touch-action:pan-y;cursor:grab}#lienzo canvas{display:block}
+#titulo{position:absolute;left:20px;top:18px;pointer-events:none}
+#titulo p{margin:6px 0 0;max-width:34ch}
+#pie{position:absolute;left:20px;right:20px;bottom:14px;pointer-events:none;font-size:18px}
+#pie b{font:600 26px/1 "Barlow Condensed",Barlow,sans-serif;margin-right:8px}
+.franja{max-width:1240px;margin:auto;padding:20px}
+.mandos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 28px}
+label{display:grid;grid-template-columns:1fr auto;font-weight:500}
+output{font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--boton)}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--boton);background:none;color:var(--boton);cursor:pointer}
+button.lleno{background:var(--boton);color:var(--sobre)}
+button:hover{filter:brightness(1.12)}:focus-visible{outline:3px solid var(--boton);outline-offset:2px}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+#aviso{margin:16px 0 0;color:var(--gris)}#aviso.mal{color:var(--alerta);font-weight:500}
+#hoja{display:block;width:100%;max-height:76vh;margin-top:14px;touch-action:pan-y;background:var(--campo)}
+#hoja path{fill:none;vector-effect:non-scaling-stroke;stroke-width:1.2}
+#hoja .c{stroke:#d40000;fill:var(--hoja);cursor:pointer}#hoja .g{stroke:#0010e0;pointer-events:none}#hoja .sel{fill:#ffd23c}
+.clave{color:var(--gris);margin:8px 0 0}
+dialog{width:min(760px,94vw);border:0;border-radius:8px;padding:20px;background:var(--papel);color:var(--tinta)}dialog::backdrop{background:#0009}
+textarea{width:100%;height:46vh;font:13px/1.4 ui-monospace,Consolas,monospace;background:var(--papel);color:var(--tinta);border:1px solid var(--linea);margin-top:12px}
+</style>
+</head>
+<body>
+<section id="escena" aria-label="Vista 3D del armado">
+  <div id="lienzo"></div>
+  <div id="titulo"><h1>Escorpión de triplay</h1><p id="resumen"></p></div>
+  <div id="pie" aria-live="polite"></div>
+</section>
+<section class="franja">
+  <div class="mandos">
+    <label for="paso">Paso de armado <output id="oPaso"></output><input type="range" id="paso" min="1" max="23" value="23" step="1"></label>
+    <label for="giro">Giro <output id="oGiro"></output><input type="range" id="giro" min="-180" max="180" value="-58" step="1"></label>
+    <label for="alt">Altura de la vista <output id="oAlt"></output><input type="range" id="alt" min="-20" max="89" value="20" step="1"></label>
+    <label for="zoom">Acercamiento <output id="oZoom"></output><input type="range" id="zoom" min="60" max="300" value="100" step="1"></label>
+    <label for="esp">Espesor real <output id="oEsp"></output><input type="range" id="esp" min="2" max="4" value="3" step="0.05"></label>
+    <label for="hol">Holgura de ranura <output id="oHol"></output><input type="range" id="hol" min="-0.2" max="0.4" value="0.1" step="0.01"></label>
+    <label for="tam">Tamaño <output id="oTam"></output><input type="range" id="tam" min="80" max="140" value="100" step="1"></label>
+  </div>
+  <div class="fila"><button class="lleno" id="armar">Ver armado</button><button id="ant">Paso anterior</button><button id="sig">Paso siguiente</button><button id="valores">Valores iniciales</button></div>
+  <p id="aviso" role="status"></p>
+</section>
+<section class="franja">
+  <h2>Hoja de corte</h2>
+  <p class="clave" id="medida"></p>
+  <svg id="hoja" role="img" aria-label="Hoja de corte con todas las piezas y sus códigos"></svg>
+  <p class="clave" id="pieza">Rojo: corte. Azul: grabado. Toca una pieza para ver cuál es y dónde va en el modelo.</p>
+  <div class="fila">
+    <button class="lleno" id="bSvg">Descargar SVG</button><button class="lleno" id="bDxf">Descargar DXF</button><button id="bPy">Descargar script de Blender</button>
+    <button id="cSvg">Mostrar código SVG</button><button id="cDxf">Mostrar código DXF</button><button id="cPy">Mostrar script de Blender</button>
+  </div>
+</section>
+<dialog id="dlg" aria-labelledby="dTit"><h2 id="dTit"></h2><p class="clave" id="dAyuda"></p><textarea id="dTxt" readonly spellcheck="false" aria-label="Código"></textarea>
+  <div class="fila"><button class="lleno" id="copiar">Copiar todo</button><button id="cerrar">Cerrar</button></div></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/*__GEOMETRIA__*/
+/*__EXPORTAR__*/
+const PLANTILLA_BLENDER = /*__PLANTILLA__*/;
+{
+const $ = i => document.getElementById(i), num = i => +$(i).value;
+let m, sel = null, vista = 23, meta = 23, sonando = false, sucio = true;
+const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---------- 3D: se extruyen los mismos contornos que van al plano ----------
+let R3 = null;
+try {
+  const T = THREE, ren = new T.WebGLRenderer({antialias: true, alpha: true});
+  ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.outputEncoding = T.sRGBEncoding;
+  $('lienzo').appendChild(ren.domElement);
+  const esc = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 10, 6000), grupo = new T.Group();
+  cam.up.set(0,0,1); esc.add(grupo); esc.add(new T.HemisphereLight(0xeaf2ff, 0x6a5a48, .75));
+  const sol = new T.DirectionalLight(0xfff1dc, .95); sol.position.set(230,-260,420); sol.castShadow = true; sol.shadow.mapSize.set(2048,2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .4;
+  Object.assign(sol.shadow.camera, {left:-280,right:280,top:280,bottom:-280,near:50,far:1100}); esc.add(sol);
+  const piso = new T.Mesh(new T.PlaneGeometry(3000,3000), new T.ShadowMaterial({opacity:.28})); piso.receiveShadow = true; esc.add(piso);
+  const veta = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,256,256);
+    let a = 7; const az = () => (a = a*16807 % 2147483647)/2147483647;
+    for (let i = 0; i < 150; i++) { x.strokeStyle = `rgba(120,70,20,${.03+az()*.11})`; x.lineWidth = .5+az()*1.6; const y = az()*256, d = az()*8-4; x.beginPath(); x.moveTo(0,y); x.bezierCurveTo(85,y+d,170,y-d,256,y); x.stroke(); }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1/90,1/90); t.encoding = T.sRGBEncoding; return t; })();
+  const TONO = {espina:0xe0b277, patas:0xecc48c, costillas:0xf4d6a4, cabeza:0xe6b87c, brazos:0xecc48c, garras:0xe0b277, anillos:0xf4d6a4};
+  const mats = {}; for (const k in TONO) mats[k] = new T.MeshStandardMaterial({color:TONO[k], map:veta, roughness:.8});
+  const canto = new T.MeshStandardMaterial({color:0x6b4020, roughness:.9}), marca = new T.MeshStandardMaterial({color:0xffc928, roughness:.7}), tinta = new T.LineBasicMaterial({color:0x4a230c});
+  R3 = {
+    crear() {
+      grupo.children.slice().forEach(o => { o.traverse(h => h.geometry && h.geometry.dispose()); grupo.remove(o); });
+      m.piezas.forEach(p => {
+        const v = l => l.map(q => new T.Vector2(q[0], q[1])), f = new T.Shape(v(p.cont)); p.agujeros.forEach(a => f.holes.push(new T.Path(v(a))));
+        const g = new T.ExtrudeGeometry(f, {depth: m.t, bevelEnabled: false}); g.translate(0,0,-m.t/2);
+        const o = new T.Mesh(g, [mats[p.grupo], canto]); o.castShadow = o.receiveShadow = true;
+        const pts = []; p.grab.forEach(l => l.forEach((q,i) => i && pts.push(new T.Vector3(...l[i-1], m.t/2+.12), new T.Vector3(...q, m.t/2+.12))));
+        o.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), tinta));
+        const w = x => new T.Vector3(...x); o.matrixAutoUpdate = false; o.userData = {p, base: new T.Matrix4().makeBasis(w(p.M.U), w(p.M.V), w(p.M.W))}; grupo.add(o);
+      });
+    },
+    pintar() {
+      const W = $('lienzo').clientWidth, H = $('lienzo').clientHeight; if (!W || !H) return;
+      ren.setSize(W, H); cam.aspect = W/H;
+      grupo.children.forEach((o,i) => {
+        const {p, base} = o.userData, k = Math.min(1, Math.max(0, vista - i)); o.visible = k > 0;
+        const pts = p.ruta.concat([[0,0,0]]), n = pts.length-1, s = k*k*(3-2*k)*n, j = Math.min(n-1, Math.floor(s)), a = pts[j], b = pts[j+1];
+        o.matrix.copy(base).setPosition(...[0,1,2].map(e => p.M.o[e] + (i ? a[e]+(b[e]-a[e])*(s-j) : 0)));
+        o.material[0] = p.cod === sel ? marca : mats[p.grupo];
+      });
+      const g = num('giro')*Math.PI/180, a = num('alt')*Math.PI/180, d = 540*m.s*Math.max(1, 1.45/cam.aspect)*100/num('zoom');
+      const c = new T.Vector3(16*m.s, 0, 74*m.s); cam.position.set(c.x+d*Math.cos(a)*Math.cos(g), d*Math.cos(a)*Math.sin(g), c.z+d*Math.sin(a)); cam.lookAt(c); cam.updateProjectionMatrix();
+      piso.visible = a > 0; ren.render(esc, cam);
+    }
+  };
+  let ag = null; const L = $('lienzo');
+  L.addEventListener('pointerdown', e => { ag = [e.clientX, e.clientY, num('giro'), num('alt')]; L.setPointerCapture(e.pointerId); });
+  L.addEventListener('pointermove', e => { if (!ag) return; let g = ag[2] - (e.clientX-ag[0])*.5; g = ((g+180)%360+360)%360-180; $('giro').value = g; $('alt').value = ag[3] + (e.clientY-ag[1])*.35; textos(); });
+  for (const x of ['pointerup','pointercancel']) L.addEventListener(x, () => ag = null);
+  new ResizeObserver(() => sucio = true).observe(L);
+} catch (e) { $('lienzo').textContent = ''; $('pie').dataset.sin = '1'; }
+
+// ---------- plano 2D ----------
+function plano() {
+  const {W, H, cabe} = Escorpion.hoja(m), d = (l, z) => 'M'+l.map(p => p[0].toFixed(2)+' '+(H-p[1]).toFixed(2)).join('L')+(z?'Z':'');
+  $('hoja').setAttribute('viewBox', `-2 -2 ${W+4} ${H+4}`);
+  $('hoja').innerHTML = `<rect width="${W}" height="${H}" fill="#fff"/>` + m.piezas.map(p => { const f = Escorpion.enHoja(p, m.s);
+    return `<path class="c${p.cod===sel?' sel':''}" fill-rule="evenodd" data-c="${p.cod}" d="${[p.cont,...p.agujeros].map(l => d(l.map(f),1)).join('')}"/><path class="g" d="${p.grab.map(l => d(l.map(f))).join('')}"/>`; }).join('');
+  $('medida').textContent = `${W} × ${H} mm, ${m.piezas.length} piezas. Los archivos salen a escala real en milímetros.`;
+  const [nom, val] = m.paredes[0], mal = [];
+  if (!cabe) mal.push(`A este tamaño no cabe en ${Escorpion.HOJA.join(' × ')} mm: la hoja creció a ${W} × ${H} mm.`);
+  if (val < 4) mal.push(`Pared delgada: ${nom.toLowerCase()}, ${val.toFixed(1)} mm.`);
+  if (m.c < .03) mal.push('Con holgura casi nula o negativa solo entrará si tu láser quita material suficiente al cortar.');
+  $('aviso').className = mal.length ? 'mal' : ''; $('aviso').textContent = mal.length ? mal.join(' ') : `Ranuras de ${m.w.toFixed(2)} mm. Pared crítica más delgada: ${nom.toLowerCase()}, ${val.toFixed(1)} mm.`;
+}
+function textos() {
+  $('oPaso').value = `${Math.round(meta)} de 23`; $('oGiro').value = Math.round(num('giro'))+'°'; $('oAlt').value = Math.round(num('alt'))+'°'; $('oZoom').value = num('zoom')+' %';
+  $('oEsp').value = num('esp').toFixed(2)+' mm'; $('oHol').value = num('hol').toFixed(2)+' mm'; $('oTam').value = num('tam')+' %';
+  const p = m.piezas[Math.max(0, Math.ceil(vista-1e-6)-1)];
+  if (p) { const b = document.createElement('b'); b.textContent = p.cod; $('pie').replaceChildren(...($('pie').dataset.sin ? ['La vista 3D no pudo cargar; el plano y las descargas sí funcionan. '] : []), b, `${p.nombre}. ${p.hacia}.`); }
+  sucio = true;
+}
+function rehacer() {
+  m = Escorpion.construir({t: num('esp'), c: num('hol'), s: num('tam')/100});
+  const d = [0,1,2].map(e => { const v = m.piezas.flatMap(p => p.cont.map(q => p.M.o[e]+q[0]*p.M.U[e]+q[1]*p.M.V[e])); return Math.round(Math.max(...v)-Math.min(...v)); });
+  $('resumen').textContent = `${m.piezas.length} piezas. Armado mide ${d[0]} × ${d[1]} × ${d[2]} mm.`;
+  if (R3) R3.crear(); plano(); textos();
+}
+// ---------- mandos ----------
+const ir = p => { sonando = false; meta = Math.min(23, Math.max(1, p)); $('paso').value = meta; $('armar').textContent = 'Ver armado'; if (quieto.matches) vista = meta; textos(); };
+$('paso').oninput = () => ir(num('paso')); $('ant').onclick = () => ir(Math.ceil(meta)-1); $('sig').onclick = () => ir(Math.ceil(meta)+1);
+$('armar').onclick = () => { if (sonando) return ir(Math.ceil(vista)); if (vista >= 23) vista = 1; sonando = true; meta = 23; $('armar').textContent = 'Pausar'; };
+for (const i of ['giro','alt','zoom']) $(i).oninput = textos;
+for (const i of ['esp','hol','tam']) $(i).oninput = rehacer;
+$('valores').onclick = () => { document.querySelectorAll('input').forEach(e => e.value = e.defaultValue); vista = meta = 23; sel = null; ir(23); rehacer(); };
+$('hoja').onclick = e => { const c = e.target.dataset.c; sel = c && c !== sel ? c : null; const p = m.piezas.find(x => x.cod === sel);
+  $('pieza').textContent = p ? `${p.cod}: ${p.nombre}. Paso ${p.paso}. ${p.hacia}.` : 'Rojo: corte. Azul: grabado. Toca una pieza para ver cuál es y dónde va en el modelo.'; plano(); sucio = true; };
+let t0 = 0;
+requestAnimationFrame(function ciclo(t) {
+  const dt = Math.min(.1, (t-t0)/1000); t0 = t;
+  if (vista !== meta) { const v = sonando ? .75 : Math.max(1.6, Math.abs(meta-vista)*2.5); vista += Math.sign(meta-vista)*Math.min(Math.abs(meta-vista), v*dt);
+    if (sonando) { $('paso').value = Math.ceil(vista); if (vista >= 23) { sonando = false; $('armar').textContent = 'Ver armado'; } } textos(); if (sonando) $('oPaso').value = Math.ceil(vista)+' de 23'; }
+  if (sucio && R3) { sucio = false; R3.pintar(); } requestAnimationFrame(ciclo);
+});
+// ---------- exportar ----------
+const EXP = {Svg: ['escorpion.svg','image/svg+xml',() => Exportar.svg(m)], Dxf: ['escorpion.dxf','application/dxf',() => Exportar.dxf(m)], Py: ['escorpion_blender.py','text/x-python',() => Exportar.blender(m, PLANTILLA_BLENDER)]};
+for (const k in EXP) {
+  const [nom, tipo, f] = EXP[k];
+  $('b'+k).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f()], {type: tipo})); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  $('c'+k).onclick = () => { $('dTit').textContent = nom; $('dAyuda').textContent = `Si la descarga no funciona, copia este texto, pégalo en un editor de texto plano y guárdalo como ${nom}.`; $('dTxt').value = f(); $('copiar').textContent = 'Copiar todo'; $('dlg').showModal(); };
+}
+$('copiar').onclick = async () => { $('dTxt').select(); try { await navigator.clipboard.writeText($('dTxt').value); $('copiar').textContent = 'Copiado'; } catch { $('copiar').textContent = document.execCommand('copy') ? 'Copiado' : 'Usa Ctrl+C'; } };
+$('cerrar').onclick = () => $('dlg').close();
+rehacer();
+}
+</script>
+</body>
+</html>
